@@ -24,7 +24,7 @@ using namespace mlbox;
 namespace mlbox{
     class Transmission_Predictor_MLP_Policy_SFTP: public Base_MLBox{
     private:
-        static const int NUM_INPUTS  = 8;    // 6 del MLP simple + vis_idx + nrep sended
+        static const int NUM_INPUTS  = 6;    // 5 del MLP simple + vis_idx + nrep sended
         static const int NUM_ACTIONS = 10;   // 9 combinaciones + no transmitir
         // MLP
         std::vector<double> means;

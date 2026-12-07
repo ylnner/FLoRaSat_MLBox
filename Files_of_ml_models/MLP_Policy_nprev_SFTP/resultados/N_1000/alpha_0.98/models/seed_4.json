@@ -1,0 +1,83 @@
+{
+  "seed": 4,
+  "inputs": [
+    "dopplerShift",
+    "elevSat",
+    "latDev",
+    "longDev",
+    "alt",
+    "vis_idx",
+    "n_prev"
+  ],
+  "outputs": [
+    "SF10_TP12",
+    "SF10_TP13",
+    "SF10_TP14",
+    "SF11_TP12",
+    "SF11_TP13",
+    "SF11_TP14",
+    "SF12_TP12",
+    "SF12_TP13",
+    "SF12_TP14",
+    "NO_TX"
+  ],
+  "mean": [
+    198.3134214020283,
+    24.85082815015883,
+    48.81441554382354,
+    13.742474280015676,
+    734.6151321763456,
+    3.2276612895517443,
+    1.0
+  ],
+  "scale": [
+    12555.1702857715,
+    14.27297665863971,
+    6.114428849891442,
+    11.9546786359403,
+    85.18009340287797,
+    2.274448034841727,
+    0.816496580927726
+  ],
+  "n_prev_states": 3,
+  "n_prev": "veces que el nodo ya transmitio el mensaje actual; se usa min(n_prev, n_prev_states - 1) y se normaliza con mean/scale como las demas entradas",
+  "salida": "logits; softmax -> probabilidad de cada accion; el nodo sortea una accion",
+  "N": 1000,
+  "alpha": 0.98,
+  "data_dir": "/home/ylnner/Documents/ToGitHubTemporal/FLoRaSat_MLBox/simulations/Test_SF_TP/results/N_1000/SFTP_TransmissionStatistics/repetitions",
+  "n_train_traces": 16,
+  "n_val_traces": 4,
+  "train_traces": [
+    "sim_alt_600_raan_115",
+    "sim_alt_600_raan_125",
+    "sim_alt_600_raan_135",
+    "sim_alt_600_raan_85",
+    "sim_alt_700_raan_105",
+    "sim_alt_700_raan_125",
+    "sim_alt_700_raan_85",
+    "sim_alt_700_raan_95",
+    "sim_alt_740_raan_115",
+    "sim_alt_740_raan_125",
+    "sim_alt_740_raan_85",
+    "sim_alt_740_raan_95",
+    "sim_alt_850_raan_277",
+    "sim_alt_850_raan_287",
+    "sim_alt_850_raan_317",
+    "sim_alt_850_raan_327"
+  ],
+  "val_traces": [
+    "sim_alt_600_raan_105",
+    "sim_alt_700_raan_75",
+    "sim_alt_740_raan_75",
+    "sim_alt_850_raan_297"
+  ],
+  "best_epoch": 239,
+  "val_objective": 0.18062402870257843,
+  "val_unique_fraction": 0.27557995699532145,
+  "val_energy_per_msg": 4.472216457641826,
+  "val_tx_after_first_visible": 0.7078842034357417,
+  "val_repeat_share": 9.213779735532748e-06,
+  "val_transmitted_fraction": 0.46782411769129106,
+  "initial_val_objective": -2.252571050606703,
+  "secs": 2674.3361127376556
+}

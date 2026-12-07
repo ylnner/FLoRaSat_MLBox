@@ -49,7 +49,7 @@ void Transmission_Predictor_MLP_Policy_SFTP::loadScaler(){
 
 
     // New order same than config.INPUTS and config.COMBO_NAMES
-    const std::vector<std::string> expectedInputs  = {"dopplerShift", "elevSat", "latDev", "longDev", "alt", "raan", "vis_idx", "n_prev"};
+    const std::vector<std::string> expectedInputs  = {"dopplerShift", "elevSat", "latDev", "longDev", "vis_idx", "n_prev"}; //"alt",
     const std::vector<std::string> expectedOutputs = {"SF10_TP12", "SF10_TP13", "SF10_TP14",
                                                       "SF11_TP12", "SF11_TP13", "SF11_TP14",
                                                       "SF12_TP12", "SF12_TP13", "SF12_TP14", "NO_TX"};
@@ -61,7 +61,7 @@ void Transmission_Predictor_MLP_Policy_SFTP::loadScaler(){
 
     // Estados de n_prev con los que se entreno la red (7_MLP_policy_nprev lo escribe en scaler.json)
     if (!sc->containsKey("n_prev_states"))
-        throw cRuntimeError("scaler: falta 'n_prev_states' (exportar con 7_MLP_policy_nprev/export_best_policy.py)");
+        throw cRuntimeError("scaler: missing 'n_prev_states' ");
 
     nPrevStates = (int) sc->get("n_prev_states").doubleValue();
     if (nPrevStates < 1)

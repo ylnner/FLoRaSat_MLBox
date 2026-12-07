@@ -1,0 +1,63 @@
+{
+  "inputs": [
+    "dopplerShift",
+    "elevSat",
+    "latDev",
+    "longDev",
+    "alt",
+    "vis_idx",
+    "n_prev"
+  ],
+  "mean": [
+    -82.09738312269849,
+    23.38683385375724,
+    39.77881187919051,
+    68.3663026787098,
+    746.1642197354917,
+    3.2140891772638622,
+    1.0
+  ],
+  "scale": [
+    12089.248218855224,
+    12.88257931014844,
+    14.101467203115565,
+    42.78420268167067,
+    90.34575271615859,
+    2.2723922648788046,
+    0.816496580927726
+  ],
+  "outputs": [
+    "SF10_TP12",
+    "SF10_TP13",
+    "SF10_TP14",
+    "SF11_TP12",
+    "SF11_TP13",
+    "SF11_TP14",
+    "SF12_TP12",
+    "SF12_TP13",
+    "SF12_TP14",
+    "NO_TX"
+  ],
+  "dtype": "float32",
+  "n_prev_states": 3,
+  "how_to_use": [
+    "1. Solo si elevSat >= 10: si no, no transmitir (la red se entreno solo con copias visibles).",
+    "2. Entradas en el orden de 'inputs' (7, sin raan); vis_idx = numero de oportunidades visibles (elevSat >= 10) anteriores del mismo mensaje: 0 en la primera visible, 1 en la segunda, ... (se reinicia con cada mensaje nuevo).",
+    "3. n_prev (ultima entrada) = numero de veces que el nodo YA transmitio el mensaje actual (0 si todavia no lo transmitio; se reinicia con cada mensaje nuevo; sube en 1 cada vez que transmite, llegue o no). Se pasa min(n_prev, 2).",
+    "4. Normalizar todas las entradas (tambien n_prev): z = (x - mean) / scale.",
+    "5. Salida = 10 logits -> SOFTMAX (no sigmoid) -> probabilidad de cada accion; suman 1.",
+    "6. SORTEAR una accion con esas probabilidades (u ~ Uniforme(0,1) con un RNG propio; se elige la accion cuyo tramo acumulado contiene u). No usar argmax: la red se optimizo para el resultado del sorteo.",
+    "7. Accion a: si a == 9 no transmitir; si no, SF = 10 + a // 3 y TP = 12 + a % 3 (dBm). Si transmite, n_prev += 1."
+  ],
+  "model": "mlp_policy_nprev",
+  "N": 3000,
+  "alpha": 0.98,
+  "seed": 3,
+  "criterion": "val_objective = (alpha * U - (1 - alpha) * E) / M",
+  "val_objective": 0.18876103504274377,
+  "val_unique_fraction": 0.3055574114020604,
+  "val_energy_per_msg": 5.534261406563763,
+  "best_epoch": 289,
+  "data_dir": "/home/ylnner/Documents/ToGitHubTemporal/FLoRaSat_MLBox/simulations/Test_SF_TP_EuropeAsia/results/N_3000/SFTP_TransmissionStatistics/repetitions",
+  "check_max_prob_diff": 7.705880301078771e-07
+}

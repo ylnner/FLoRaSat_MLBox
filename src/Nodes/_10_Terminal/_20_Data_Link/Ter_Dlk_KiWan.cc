@@ -78,6 +78,23 @@ void Ter_Dlk_KiWan::initialize(int stage) {
             loadMix();
         }
 
+        // ACHF - geometric baseline: solo cambia la TP de randomizeSF_TP (el SF sigue saliendo del mix)
+        geometricTP       = par("geometricTP").boolValue();
+        geometricTPMargin = par("geometricTPMargin").doubleValue();
+        if (geometricTP && !randomizeSF_TP)
+            throw cRuntimeError("geometricTP needs randomizeSF_TP = true (SF is drawn from the mix)");
+
+        std::string noCloseMode = par("geometricNoClose").stdstringValue();
+        if (noCloseMode != "tp_max" && noCloseMode != "cancel")
+            throw cRuntimeError("geometricNoClose must be tp_max or cancel");
+
+        if (noCloseMode == "cancel" && !geometricTP)
+            throw cRuntimeError("geometricNoClose = cancel needs geometricTP = true");
+
+        geometricCancel = geometricTP && noCloseMode == "cancel";
+
+        if (geometricTP)
+            sensitivityDbm(SF_min, LoRaBW);   // falla al inicio si el BW o el SF no tienen sensibilidad
 
 
         // Mac parameters
@@ -271,6 +288,13 @@ void Ter_Dlk_KiWan::finish() {
     }
     if (visBudget > 0)
         recordScalar("visUnderBudget", this->numVisUnderBudget);
+
+    if (geometricTP) {
+        recordScalar("numGeometricTPChanged", this->numGeometricTPChanged);
+        recordScalar("numGeometricNoClose", this->numGeometricNoClose);
+        recordScalar("numGeometricNoCloseTx", this->numGeometricNoCloseTx);
+        recordScalar("numGeometricCancelled", this->numGeometricCancelled);
+    }
     //recordScalar("numTransmissionsApprovedTransformer", this->numTransmissionsApprovedTransformer);
     //recordScalar("numTransmissionsApprovedBiLSTM", this->numTransmissionsApprovedBiLSTM);
 
@@ -788,8 +812,10 @@ void Ter_Dlk_KiWan::sendData() {
             // n_prev = transmisiones ANTERIORES de este mensaje (se actualiza despues de sendDown, abajo)
             double nPrev  = mlBoxMLP_Policy_SFTP->capNPrev(msgPolicyTx);
 
-            std::vector<double> x = {sftp_in.dopplerShif, sftp_in.elevSat, sftp_in.latDev, sftp_in.longDev,
-                                     sftp_in.alt, sftp_in.raan, visIdx, nPrev};
+            //std::vector<double> x = {sftp_in.dopplerShif, sftp_in.elevSat, sftp_in.latDev, sftp_in.longDev,
+            //                         sftp_in.alt, visIdx, nPrev};
+
+            std::vector<double> x = {sftp_in.dopplerShif, sftp_in.elevSat, sftp_in.latDev, sftp_in.longDev, visIdx, nPrev};
 
             EV << "visIdx: " << visIdx <<endl;
             EV << "nPrev: " << nPrev <<endl;
@@ -819,22 +845,52 @@ void Ter_Dlk_KiWan::sendData() {
         //END ACHF
 
         /// ACHF - Used to generate SF/TP Randomized follwing a distribucion,
-        // This is only used to generate dataset
+
         double propensity = -1;
+        bool geometricNoCloseNow = false; // ACHF - ni TP14 cierra el enlace
         if(randomizeSF_TP){
             int current_SF;
             int current_TP;
+
+            bool applyGeometric = geometricTP && sftp_in.elevSat >= 10;
+
             if(useMixFile){
                 double qSF, qTP;
                 current_SF = SF_min + drawWeighted(pSF, qSF);
                 current_TP = TP_min + drawWeighted(pTP, qTP);
                 propensity = qSF * qTP;
 
+                if(applyGeometric){
+                    // la TP la fija la geometry, no el sorteo
+                    propensity = qSF;
+                }
+
             }else{
                 propensity = 1.0 / ((SF_max - SF_min + 1) * (TP_max - TP_min + 1));
                 current_SF = intuniform(SF_min, SF_max);
                 current_TP = intuniform(TP_min, TP_max);
+
+                if (applyGeometric)
+                    propensity = 1.0 / (SF_max - SF_min + 1);
             }
+            // ACHF - geometric baseline. El sorteo de TP de arriba se hace igual: consume los mismos numeros del rng
+            // de esta forma el SF y las decisiones de FV/RV (visRng = 1) de cada copia son las mismas que con TP fija
+            // y la comparacion con FV/RV TP14 es pareada (solo cambia la TP).
+            if (applyGeometric) {
+                int geometric_TP = geometricMinTP(current_SF);
+                if(geometric_TP < 0){// ningun TP cierra el enlace
+                    geometricNoCloseNow = true;
+                    geometric_TP = TP_max; // se envia con TP_max
+                }
+
+                if (geometric_TP != current_TP)
+                    numGeometricTPChanged++;
+
+                EV << "previos current_TP: "<< current_TP <<endl;
+                EV << "geometric_TP: "<< geometric_TP <<endl;
+                current_TP = geometric_TP;
+            }
+
             EV <<"current_SF: "<< current_SF<<endl;
             EV <<"current_TP: " << current_TP <<endl;
             // Setear nuevamente el TP y SF
@@ -1192,7 +1248,7 @@ void Ter_Dlk_KiWan::sendData() {
         }else if (useCoin) {
             // 50/50 para transmitir
             //transmit = bernoulli(0.5);
-            transmit = bernoulli(coindOdds);
+            transmit = bernoulli(coindOdds, 1);
 
             if (transmit) {
                 EV << "COIN - Transmitir." << endl;
@@ -1202,6 +1258,9 @@ void Ter_Dlk_KiWan::sendData() {
         }else if (visBudget > 0) { // Se activa con budget de limitaciones
             bool visibleNow = elevSat >= 10;
             int  left       = visBudget - visSentInMsg;     // copias que aun puedo enviar
+            EV << "FV/RV activado" <<endl;
+            EV << "visBudget: " << visBudget <<endl;
+            EV << "visSentInMsg before transmit: " << visSentInMsg <<endl;
 
             if (!visibleNow || left <= 0) { // Ya no hay budget
                 transmit = false;
@@ -1224,13 +1283,27 @@ void Ter_Dlk_KiWan::sendData() {
                 transmit = false;
         }
 
+        // ACHF - geometric baseline: copia en la que ni TP_max cierra el enlace
+        if (transmit && geometricNoCloseNow) {
+            if (geometricCancel) { // no se transmite y visSentInMsg NO sube
+                // FV/RV conserva el presupuesto para un slot visible posterior
+                transmit = false;
+                numGeometricCancelled++;
+            } else {
+                numGeometricNoCloseTx++;
+            }
+        }
+
         if(transmit){
             sendDown(frameCopy);
             this->numTransmissionsApproved++;
             currentTxCountML++;
 
-            if (visBudget > 0)
+            if (visBudget > 0){
                 visSentInMsg++;     // FV/RV: una copia menos del presupuesto
+                EV << "visSentInMsg after transmit: " << visSentInMsg <<endl;
+            }
+
 
             // ACHF - KD
             if (probML >= 0) {
@@ -1656,6 +1729,42 @@ int Ter_Dlk_KiWan::drawWeighted(const std::array<double, 3>& p, double& prob) {
 
 MacAddress Ter_Dlk_KiWan::getAddress() {
     return address;
+}
+
+
+// ACHF
+double Ter_Dlk_KiWan::sensitivityDbm(int sf, int bw) {
+    // Mismos valores que LoRaReceiver::getSensitivity (Semtech SX1272/73), BW 125 kHz
+
+    if (bw != 125000)
+        throw cRuntimeError("geometricTP: only LoRaBW = 125 kHz is supported (got %d)", bw);
+
+    switch (sf) {
+        case 7:  return -124.0;
+        case 8:  return -127.0;
+        case 9:  return -130.0;
+        case 10: return -133.0;
+        case 11: return -135.0;
+        case 12: return -137.0;
+    }
+    throw cRuntimeError("geometricTP: no sensitivity for SF %d", sf);
+}
+
+
+int Ter_Dlk_KiWan::geometricMinTP(int sf) {
+    // TP minima de [TP_min, TP_max] cuya potencia recibida estimada supera la sensibilidad del SF + margen.
+    // computeReceptionPower usa la distancia nodo-satelite de este instante, la misma perdida de trayecto
+    // (radioMedium) y la misma ganancia de antena que el receptor:
+    // Esto es lo es lo que el nodo puede calcular con su
+    // posicion y la efemeride del satelite, sin downlink.
+
+    double threshold = sensitivityDbm(sf, LoRaBW) + geometricTPMargin;
+    for (int tp = TP_min; tp <= TP_max; ++tp) {
+        if (computeReceptionPower(tp) >= threshold)
+            return tp;
+    }
+    numGeometricNoClose++;
+    return -1;   // ninguna TP cierra el enlace: devuelve -1
 }
 
 } // namespace mac

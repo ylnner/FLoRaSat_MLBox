@@ -79,6 +79,19 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         int TP_min;//dbm
         int TP_max;//dbm
 
+        // Baseline geometrico (geometricTP): TP minimo q cierra el enlace con la geometria
+        bool geometricTP            = false;
+        double geometricTPMargin    = 0; // dB sobre la sensibilidad del SF
+        bool geometricCancel        = false; // no transmitir si ni TP_max cierra
+
+        int numGeometricTPChanged  = 0; // copias visibles en que la regla cambio la TP sorteada del mix
+        int numGeometricNoClose    = 0; // copias visibles en que ni TP_max cierra el enlace
+        int numGeometricNoCloseTx  = 0; // copias TRANSMITIDAS con TP_max sin cerrar ("tp_max")
+        int numGeometricCancelled  = 0; // copias que FV/RV iba a transmitir y se cancelaron ("cancel")
+
+
+
+
         bool useMixFile = false;
         int mixId = -1;
         std::array<double, 3> pSF{};
@@ -195,6 +208,9 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         // ACHF
         double computeReceptionPower();
         double computeReceptionPower(int lora_TP_dbm);
+
+        static double sensitivityDbm(int sf, int bw);
+        int geometricMinTP(int sf);
 
         // statistics for ML
         int numTransmissionsApproved = 0;

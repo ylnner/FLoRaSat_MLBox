@@ -90,7 +90,16 @@ module Ter_Dlk_KiWan extends MacProtocolBase like IMacProtocol
 		int TP_min = default(12);//dbm
 		int TP_max = default(14);//dbm
 		
+		// Baseline with geometric informacion: con randomizeSF_TP el SF sale del mix y la TP es la minima de [TP_min, TP_max]
+        // cuya potencia recibida estimada (computeReceptionPower) supera la sensibilidad del SF + el margen
+        bool   geometricTP       = default(false);
+        double geometricTPMargin = default(0);    // dB sobre la sensibilidad
+
 		
+        string geometricNoClose  = default("tp_max"); // Que hacer si ni TP_max cierra el enlace:
+        //   "tp_max": transmite con TP_max (14)
+        //   "cancel": no transmite la copia
+
 		string mixFile = default("");
 		
 		bool useStopRule = default(false);
