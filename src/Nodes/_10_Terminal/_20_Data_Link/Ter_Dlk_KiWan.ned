@@ -12,6 +12,7 @@ import Nodes._10_Terminal._20_Data_Link.Transmission_Predictor.Transmission_Pred
 import Nodes._10_Terminal._20_Data_Link.Transmission_Predictor.Transmission_Predictor_MLP_KD;
 import Nodes._10_Terminal._20_Data_Link.Transmission_Predictor.Transmission_Predictor_MLP_SFTP;
 import Nodes._10_Terminal._20_Data_Link.Transmission_Predictor.Transmission_Predictor_MLP_Policy_SFTP;
+import Nodes._10_Terminal._20_Data_Link.Transmission_Predictor.Transmission_Predictor_MLP_Policy_SFTP_hotspot;
 
 module Ter_Dlk_KiWan extends MacProtocolBase like IMacProtocol
 {
@@ -82,6 +83,7 @@ module Ter_Dlk_KiWan extends MacProtocolBase like IMacProtocol
 		
 		bool useMLBoxMLP_SFTP = default(false);
 		bool useMLBoxMLP_Policy_SFTP = default(false);
+		bool useMLBoxMLP_Policy_SFTP_hotspot = default(false);   // misma politica con la entrada is_hotspot
 		int  policyRng = default(1);          // indice de RNG local para el sorteo de la politica
 		
 		bool randomizeSF_TP = default(false);
@@ -143,4 +145,7 @@ module Ter_Dlk_KiWan extends MacProtocolBase like IMacProtocol
 		mlBoxMLP_Policy_SFTP: Transmission_Predictor_MLP_Policy_SFTP if useMLBoxMLP_Policy_SFTP {
             @display("p=100,250");
         }
+        mlBoxMLP_Policy_SFTP_hotspot: Transmission_Predictor_MLP_Policy_SFTP_hotspot if useMLBoxMLP_Policy_SFTP_hotspot {
+			@display("p=100,250");
+		}
 }

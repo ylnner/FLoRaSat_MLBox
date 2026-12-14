@@ -25,6 +25,7 @@
 #include "Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_KD.h"
 #include "Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_SFTP.h"
 #include "Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_Policy_SFTP.h"
+#include "Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_Policy_SFTP_hotspot.h"
 
 
 using namespace mlbox;
@@ -231,6 +232,7 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
 
 
         bool mlBoxAvailableMLP_Policy_SFTP = false;
+        bool mlBoxAvailableMLP_Policy_SFTP_hotspot = false;   // politica con is_hotspot
         int  policyRng = 1;
         long numPolicyNoTx = 0;     // veces que la politica sorteo "no transmitir" (con elevSat >= 10)
     protected:
@@ -242,6 +244,7 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         Transmission_Predictor_MLP_KD *mlBoxMLPKD;
         Transmission_Predictor_MLP_SFTP *mlBoxMLP_SFTP;
         Transmission_Predictor_MLP_Policy_SFTP *mlBoxMLP_Policy_SFTP = nullptr;
+        Transmission_Predictor_MLP_Policy_SFTP_hotspot *mlBoxMLP_Policy_SFTP_hotspot = nullptr;
 
         bool mlBoxAvailable = false;
         bool mlBoxAvailableBiLSTM = false;

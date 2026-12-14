@@ -4873,6 +4873,7 @@
   Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_KD.h \
   Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_SFTP.h \
   Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_Policy_SFTP.h \
+  Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_Policy_SFTP_hotspot.h \
   Global/Messages/_30_Network/Net_CstRoutingTag_m.h \
   Global/Messages/_30_Network/DDRARoutingHeader_m.h \
   Nodes/_10_Terminal/_40_Application/Ter_App.h \
@@ -9764,6 +9765,7 @@ Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_T
 Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_KD.h:
 Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_SFTP.h:
 Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_Policy_SFTP.h:
+Nodes/_10_Terminal/_20_Data_Link/Transmission_Predictor/Transmission_Predictor_MLP_Policy_SFTP_hotspot.h:
 Global/Messages/_30_Network/Net_CstRoutingTag_m.h:
 Global/Messages/_30_Network/DDRARoutingHeader_m.h:
 Nodes/_10_Terminal/_40_Application/Ter_App.h:

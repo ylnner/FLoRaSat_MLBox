@@ -29,6 +29,21 @@ P_SF   = (0.6, 0.3, 0.1)                                      # p_sf10, p_sf11, 
 TPS    = (12, 13, 14)                                         # una TP fija por baseline (dBm)
 HEADER = "split alt raan seed mix_id p_sf10 p_sf11 p_sf12 p_tp12 p_tp13 p_tp14".split()
 
+# Mezclas de TP al azar por transmision
+# MLP: TP global del MLP (Ntx 8, 60 corridas)
+# P_TP_MLP  = {670: (0.524, 0.035, 0.441),
+#             850: (0.533, 0.031, 0.436),
+#             950: (0.531, 0.033, 0.436)}
+             
+# MLP: TP global del MLP alpha 0.995 (Ntx 8, 60 corridas)
+P_TP_MLP  = {670: (0.444, 0.038, 0.518),
+             850: (0.449, 0.036, 0.515),
+             950: (0.448, 0.040, 0.512)}
+             
+# 50 % TP12, 50 % TP14, sin TP13
+P_TP_1214 = (0.5, 0.0, 0.5)
+TP_MIXES  = {"no_ml_603010_tpmlp":  lambda alt: P_TP_MLP[alt],
+             "no_ml_603010_tp1214": lambda alt: P_TP_1214}
 
 def tp_one_hot(tp):
     """
@@ -57,6 +72,17 @@ def build_rows():
             for raan in RAANS:
                 for seed in SEEDS:
                     rows.append([f"no_ml_603010_tp{tp}", alt, raan, seed, len(rows), *P_SF, *tp_one_hot(tp)])
+                    
+    # Mezclas de TP
+    for split, p_tp in TP_MIXES.items():
+        for alt in ALTS:
+            probs = p_tp(alt)
+            if len(probs) != 3 or abs(sum(probs) - 1) > 1e-9 or min(probs) < 0:
+                raise ValueError(f"{split} alt {alt}: p_tp {probs} debe tener 3 valores >= 0 que sumen 1")
+                
+            for raan in RAANS:
+                for seed in SEEDS:
+                    rows.append([split, alt, raan, seed, len(rows), *P_SF, *probs])
     return rows
 
 

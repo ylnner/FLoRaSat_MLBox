@@ -235,6 +235,23 @@ void Ter_Dlk_KiWan::initialize(int stage) {
             mlBoxMLP_Policy_SFTP = check_and_cast<mlbox::Transmission_Predictor_MLP_Policy_SFTP *>(getSubmodule("mlBoxMLP_Policy_SFTP"));
         }
 
+        // ACHF - politica con is_hotspot: mismo sorteo, n_prev, vis_idx, CSV y escalares que useMLBoxMLP_Policy_SFTP,
+        // por eso activa tambien mlBoxAvailableMLP_Policy_SFTP; solo cambia el predictor (7 entradas)
+        mlBoxAvailableMLP_Policy_SFTP_hotspot = par("useMLBoxMLP_Policy_SFTP_hotspot").boolValue();
+        if (mlBoxAvailableMLP_Policy_SFTP_hotspot) {
+            if (mlBoxAvailableMLP_Policy_SFTP)
+                throw cRuntimeError("useMLBoxMLP_Policy_SFTP and useMLBoxMLP_Policy_SFTP_hotspot do not work at the same time");
+            if (randomizeSF_TP || mlBoxAvailableMLP_SFTP)
+                throw cRuntimeError("useMLBoxMLP_Policy_SFTP_hotspot and randomizeSF_TP do not work at the same time");
+
+            policyRng = par("policyRng");
+            mlBoxMLP_Policy_SFTP_hotspot = check_and_cast<mlbox::Transmission_Predictor_MLP_Policy_SFTP_hotspot *>(getSubmodule("mlBoxMLP_Policy_SFTP_hotspot"));
+            // Se activa porquese sigue el mismo flujo, con condiciones especificas
+            mlBoxAvailableMLP_Policy_SFTP = true;
+        }
+
+
+
         // Baselines FV_k / RV_k (despues de leer todos los flags de ML)
         visBudget = par("visBudget");
         visPolicy = par("visPolicy").stdstringValue();
@@ -809,25 +826,49 @@ void Ter_Dlk_KiWan::sendData() {
             // msgVisibleOpp = oportunidades visibles ANTERIORES de este mensaje = vis_idx del entrenamiento
             // (se reinicia con cada mensaje y se incrementa al final de sendData, despues de esta decision)
             double visIdx = msgVisibleOpp;
+
+            double nPrev ;
             // n_prev = transmisiones ANTERIORES de este mensaje (se actualiza despues de sendDown, abajo)
-            double nPrev  = mlBoxMLP_Policy_SFTP->capNPrev(msgPolicyTx);
+            // Se verifica que no sea la version hotspot para usar el submodulo correcta
+            if (mlBoxAvailableMLP_Policy_SFTP_hotspot)
+                nPrev = mlBoxMLP_Policy_SFTP_hotspot->capNPrev(msgPolicyTx);
+            else
+                nPrev = mlBoxMLP_Policy_SFTP->capNPrev(msgPolicyTx);
+
+            //double nPrev  = mlBoxMLP_Policy_SFTP->capNPrev(msgPolicyTx);
 
             //std::vector<double> x = {sftp_in.dopplerShif, sftp_in.elevSat, sftp_in.latDev, sftp_in.longDev,
             //                         sftp_in.alt, visIdx, nPrev};
 
             std::vector<double> x = {sftp_in.dopplerShif, sftp_in.elevSat, sftp_in.latDev, sftp_in.longDev, visIdx, nPrev};
+            // el caso q sea el modelo hotspot insertar is_hotspot despues de longDev (posicion 4)
+            if (mlBoxAvailableMLP_Policy_SFTP_hotspot)
+                x.insert(x.begin() + 4, (double) mlBoxMLP_Policy_SFTP_hotspot->getIsHotspot());
 
             EV << "visIdx: " << visIdx <<endl;
             EV << "nPrev: " << nPrev <<endl;
 
-            std::vector<double> probs = mlBoxMLP_Policy_SFTP->predict(mlBoxMLP_Policy_SFTP->scaleFeatures(x));
+            //std::vector<double> probs = mlBoxMLP_Policy_SFTP->predict(mlBoxMLP_Policy_SFTP->scaleFeatures(x));
+
+            std::vector<double> probs;
+            if(mlBoxAvailableMLP_Policy_SFTP_hotspot)
+                probs = mlBoxMLP_Policy_SFTP_hotspot->predict(mlBoxMLP_Policy_SFTP_hotspot->scaleFeatures(x));
+            else
+                probs = mlBoxMLP_Policy_SFTP->predict(mlBoxMLP_Policy_SFTP->scaleFeatures(x));
 
             // RNG propio: el sorteo no consume numeros del RNG 0 (trafico, posiciones), asi el trafico es
             // identico al de las otras politicas. Se sortea SIEMPRE que hay visibilidad.
             // Genera numero aleatorio uniformemente distribuido[0, 1)
             double u = uniform(0, 1, policyRng);
             EV << "u: " << u <<endl;
-            int action = mlBoxMLP_Policy_SFTP->sampleAction(probs, u);
+
+            //int action = mlBoxMLP_Policy_SFTP->sampleAction(probs, u);
+            int action;
+            if (mlBoxAvailableMLP_Policy_SFTP_hotspot)
+                action = mlBoxMLP_Policy_SFTP_hotspot->sampleAction(probs, u);
+            else
+                action = mlBoxMLP_Policy_SFTP->sampleAction(probs, u);
+
 
             if (action != mlbox::Transmission_Predictor_MLP_Policy_SFTP::NO_TX) {
                 chosenCombo = action;
